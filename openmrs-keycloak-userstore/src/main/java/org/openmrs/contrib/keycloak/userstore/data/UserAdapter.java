@@ -17,38 +17,48 @@ import org.keycloak.storage.adapter.AbstractUserAdapterFederatedStorage;
 import org.openmrs.contrib.keycloak.userstore.models.OpenmrsUserModel;
 
 public class UserAdapter extends AbstractUserAdapterFederatedStorage {
-	
+
 	private final OpenmrsUserModel openmrsUserModel;
-	
+
 	private final String keycloakStorageId;
-	
+
 	public UserAdapter(KeycloakSession session, RealmModel realm, ComponentModel storageProviderModel,
 	    OpenmrsUserModel openmrsUserModel) {
 		super(session, realm, storageProviderModel);
 		this.openmrsUserModel = openmrsUserModel;
 		keycloakStorageId = StorageId.keycloakId(storageProviderModel, String.valueOf(openmrsUserModel.getUserId()));
 	}
-	
+
 	@Override
 	public String getId() {
 		return keycloakStorageId;
 	}
-	
+
 	@Override
 	public String getUsername() {
-		return openmrsUserModel.getUsername();
+		// Fall back to system_id: OpenMRS allows a user with no username, and Keycloak requires one.
+		return openmrsUserModel.getUsername() == null ? openmrsUserModel.getSystemId() : openmrsUserModel.getUsername();
 	}
-	
+
 	@Override
 	public void setUsername(String username) {
 		openmrsUserModel.setUsername(username);
 	}
-	
+
+	/**
+	 * A retired OpenMRS user is a disabled Keycloak user. Without this override,
+	 * AbstractUserAdapterFederatedStorage answers true from an attribute no OpenMRS user has set.
+	 */
+	@Override
+	public boolean isEnabled() {
+		return !Boolean.TRUE.equals(openmrsUserModel.getRetired());
+	}
+
 	@Override
 	public String getEmail() {
 		return openmrsUserModel.getEmail();
 	}
-	
+
 	@Override
 	public void setEmail(String email) {
 		openmrsUserModel.setEmail(email);
