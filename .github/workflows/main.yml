@@ -5,19 +5,12 @@ on:
     branches: [ master ]
   pull_request:
     branches: [ master ]
+  workflow_dispatch:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        java: [8, 10, 11, 12, 13]
-
-    steps:
-    - uses: actions/checkout@v2
-    - name: Set up JDK
-      uses: actions/setup-java@v1
-      with:
-        java-version: ${{ matrix.java }}
-    - name: Build with Maven
-      run: mvn -B package --file pom.xml
+    uses: openmrs/openmrs-contrib-gha-workflows/.github/workflows/build-maven.yml@main
+    with:
+      java_versions: '[17, 21]'
+      main_java_version: '17'
+      deploy_snapshots: false
